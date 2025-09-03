@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Snake Game - Alfin gantenk</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px;
+            perspective: 1000px;
+        }
+
+        .game-header {
+            text-align: center;
+            margin-bottom: 10px;
+            z-index: 100;
+        }
+
+        .class-name {
+            font-size: 36px;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.8);
+            letter-spacing: 3px;
+            margin-bottom: 10px;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            width: 320px;
+            margin-bottom: 10px;
+        }
+
+        .score-display, .level-display {
+            font-size: 16px;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+            background: rgba(0, 0, 0, 0.6);
+            padding: 8px 12px;
+            border-radius: 10px;
+        }
+
+        .game-board-container {
+            position: relative;
+            margin: 10px 0;
+        }
+
+        .game-board {
+            width: 320px;
+            height: 320px;
+            background: rgba(40, 40, 40, 0.9);
+            border-radius: 15px;
+            box-shadow: 
+                0 20px 40px rgba(0, 0, 0, 0.5),
+                0 0 0 4px #ff6b6b,
+                0 0 20px rgba(255, 107, 107, 0.6);
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .d-pad-container {
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .d-pad-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 5px 0;
+        }
+
+        .d-pad-button {
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.95);
+            border: none;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: #333;
+            box-shadow: 
+                0 6px 12px rgba(0, 0, 0, 0.3),
+                0 0 0 3px #ff6b6b,
+                inset 0 2px 4px rgba(255, 255, 255, 0.8);
+            transition: all 0.1s ease;
+            touch-action: none;
+            font-weight: bold;
+            margin: 0 5px;
+        }
+
+        .d-pad-button:active {
+            transform: scale(0.9);
+            background: rgba(255, 107, 107, 0.95);
+            color: white;
+            box-shadow: 
+                0 3px 6px rgba(0, 0, 0, 0.3),
+                0 0 0 3px #ff4757,
+                inset 0 1px 2px rgba(255, 255, 255, 0.6);
+        }
+
+        /* Menu Screens */
+        .menu-screen {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            color: white;
+            z-index: 1000;
+            border: 3px solid;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+            min-width: 280px;
+        }
+
+        .start-screen {
+            border-color: #4ecdc4;
+            box-shadow: 0 0 30px rgba(78, 205, 196, 0.5);
+        }
+
+        .level-screen {
+            border-color: #ff6b6b;
+            box-shadow: 0 0 30px rgba(255, 107, 107, 0.5);
+            display: none;
+        }
+
+        .game-over {
+            border-color: #ff4757;
+            box-shadow: 0 0 30px rgba(255, 71, 119, 0.5);
+            display: none;
+        }
+
+        .menu-title {
+            margin-bottom: 20px;
+            color: #ffd700;
+            font-size: 28px;
+        }
+
+        .menu-subtitle {
+            margin-bottom: 15px;
+            color: #fff;
+            font-size: 16px;
+        }
+
+        .level-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .level-btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 25px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .easy-btn {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+        }
+
+        .medium-btn {
+            background: linear-gradient(45deg, #ffa726, #ff7043);
+        }
+
+        .hard-btn {
+            background: linear-gradient(45deg, #ef5350, #d32f2f);
+        }
+
+        .level-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        .level-btn:active {
+            transform: scale(0.95);
+        }
+
+        .menu-btn {
+            margin-top: 15px;
+            padding: 12px 24px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 25px;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .menu-btn:active {
+            transform: scale(0.95);
+        }
+
+        .high-score {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #ccc;
+        }
+
+        .score-value {
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .particle {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        @media (max-width: 480px) {
+            .game-container {
+                padding: 15px;
+                justify-content: center;
+                gap: 20px;
+            }
+            
+            .game-board {
+                width: 280px;
+                height: 280px;
+            }
+            
+            .game-info {
+                width: 280px;
+            }
+            
+            .d-pad-button {
+                width: 50px;
+                height: 50px;
+                font-size: 20px;
+            }
+            
+            .class-name {
+                font-size: 28px;
+            }
+            
+            .score-display, .level-display {
+                font-size: 14px;
+            }
+            
+            .menu-screen {
+                padding: 20px;
+                min-width: 250px;
+            }
+            
+            .menu-title {
+                font-size: 24px;
+            }
+            
+            .level-btn {
+                padding: 12px 25px;
+                font-size: 16px;
+            }
+        }
+
+        /* Animation for menu transitions */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+            to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .menu-screen {
+            animation: fadeIn 0.3s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div class="class-name">XII IPA</div>
+            <div class="game-info">
+                <div class="score-display" id="scoreDisplay">Score: 0</div>
+                <div class="level-display" id="levelDisplay">Level: Easy</div>
+            </div>
+        </div>
+        
+        <div class="game-board-container">
+            <div class="game-board">
+                <canvas id="gameCanvas"></canvas>
+            </div>
+        </div>
+
+        <div class="d-pad-container">
+            <div class="d-pad-row">
+                <button class="d-pad-button up" id="upBtn">↑</button>
+            </div>
+            <div class="d-pad-row">
+                <button class="d-pad-button left" id="leftBtn">←</button>
+                <div style="width: 60px; height: 60px;"></div>
+                <button class="d-pad-button right" id="rightBtn">→</button>
+            </div>
+            <div class="d-pad-row">
+                <button class="d-pad-button down" id="downBtn">↓</button>
+            </div>
+        </div>
+
+        <!-- Menu Screens -->
+        <div class="menu-screen start-screen" id="startScreen">
+            <h2 class="menu-title">Snake Game</h2>
+            <p class="menu-subtitle">Kontrol ular dengan D-pad</p>
+            <p class="menu-subtitle">Makan buah untuk tumbuh!</p>
+            <button class="menu-btn" onclick="showLevelScreen()">Pilih Level</button>
+            <div class="high-score">
+                High Score: <span class="score-value" id="highScore">0</span>
+            </div>
+        </div>
+
+        <div class="menu-screen level-screen" id="levelScreen">
+            <h2 class="menu-title">Pilih Level</h2>
+            <div class="level-buttons">
+                <button class="level-btn easy-btn" onclick="startGame('easy')">Easy</button>
+                <button class="level-btn medium-btn" onclick="startGame('medium')">Medium</button>
+                <button class="level-btn hard-btn" onclick="startGame('hard')">Hard</button>
+            </div>
+            <button class="menu-btn" onclick="hideLevelScreen()">Kembali</button>
+        </div>
+
+        <div class="menu-screen game-over" id="gameOver">
+            <h2 class="menu-title">Game Over!</h2>
+            <p>Skor Akhir: <span class="score-value" id="finalScore">0</span></p>
+            <p>Panjang Ular: <span class="score-value" id="finalLength">0</span></p>
+            <p>Level: <span class="score-value" id="finalLevel">Easy</span></p>
+            <button class="menu-btn" onclick="showLevelScreen()">Main Lagi</button>
+            <button class="menu-btn" onclick="showStartScreen()">Menu Utama</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const levelDisplay = document.getElementById('levelDisplay');
+        const gameOverScreen = document.getElementById('gameOver');
+        const finalScoreDisplay = document.getElementById('finalScore');
+        const finalLengthDisplay = document.getElementById('finalLength');
+        const finalLevelDisplay = document.getElementById('finalLevel');
+        const startScreen = document.getElementById('startScreen');
+        const levelScreen = document.getElementById('levelScreen');
+        const highScoreDisplay = document.getElementById('highScore');
+
+        // Game settings
+        const GRID_SIZE = 20;
+        const CELL_SIZE = canvas.width / GRID_SIZE;
+
+        // Level configurations
+        const LEVELS = {
+            easy: { speed: 150, specialFoodChance: 0.1, scoreMultiplier: 1 },
+            medium: { speed: 100, specialFoodChance: 0.2, scoreMultiplier: 1.5 },
+            hard: { speed: 70, specialFoodChance: 0.3, scoreMultiplier: 2 }
+        };
+
+        let snake = [];
+        let food = {};
+        let direction = 'right';
+        let nextDirection = 'right';
+        let score = 0;
+        let highScore = localStorage.getItem('snakeHighScore') || 0;
+        let currentLevel = 'easy';
+        let gameRunning = false;
+        let gameInterval;
+
+        // Menu functions
+        function showLevelScreen() {
+            startScreen.style.display = 'none';
+            levelScreen.style.display = 'block';
+        }
+
+        function hideLevelScreen() {
+            levelScreen.style.display = 'none';
+            startScreen.style.display = 'block';
+        }
+
+        function showStartScreen() {
+            gameOverScreen.style.display = 'none';
+            startScreen.style.display = 'block';
+        }
+
+        // Initialize game
+        function initGame() {
+            // Set canvas size
+            canvas.width = 320;
+            canvas.height = 320;
+            
+            // Initialize snake
+            snake = [
+                {x: 5, y: 10},
+                {x: 4, y: 10},
+                {x: 3, y: 10}
+            ];
+            
+            // Generate first food
+            generateFood();
+            
+            // Update high score display
+            highScoreDisplay.textContent = highScore;
+        }
+
+        // Generate food at random position
+        function generateFood() {
+            let newFood;
+            let overlapping;
+            
+            do {
+                newFood = {
+                    x: Math.floor(Math.random() * GRID_SIZE),
+                    y: Math.floor(Math.random() * GRID_SIZE),
+                    type: Math.random() < LEVELS[currentLevel].specialFoodChance ? 'special' : 'normal'
+                };
+                
+                overlapping = snake.some(segment => 
+                    segment.x === newFood.x && segment.y === newFood.y
+                );
+            } while (overlapping);
+            
+            food = newFood;
+        }
+
+        // Draw game elements
+        function draw() {
+            // Clear canvas
+            ctx.fillStyle = '#1a1a1a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grid lines
+            drawGridLines();
+            
+            // Draw snake
+            snake.forEach((segment, index) => {
+                const isHead = index === 0;
+                
+                // 3D effect with gradient
+                const gradient = ctx.createLinearGradient(
+                    segment.x * CELL_SIZE,
+                    segment.y * CELL_SIZE,
+                    segment.x * CELL_SIZE + CELL_SIZE,
+                    segment.y * CELL_SIZE + CELL_SIZE
+                );
+                
+                if (isHead) {
+                    gradient.addColorStop(0, '#ff6b6b');
+                    gradient.addColorStop(1, '#ee5a24');
+                } else {
+                    gradient.addColorStop(0, '#4ecdc4');
+                    gradient.addColorStop(1, '#44a08d');
+                }
+                
+                ctx.fillStyle = gradient;
+                
+                // Draw with 3D effect (shadow and highlight)
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+                ctx.shadowBlur = 10;
+                ctx.shadowOffsetX = 2;
+                ctx.shadowOffsetY = 2;
+                
+                ctx.fillRect(
+                    segment.x * CELL_SIZE + 1,
+                    segment.y * CELL_SIZE + 1,
+                    CELL_SIZE - 2,
+                    CELL_SIZE - 2
+                );
+                
+                ctx.shadowBlur = 0;
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = 0;
+                
+                // Add eyes to snake head
+                if (isHead) {
+                    ctx.fillStyle = 'white';
+                    // Left eye
+                    ctx.beginPath();
+                    ctx.arc(
+                        segment.x * CELL_SIZE + CELL_SIZE * 0.3,
+                        segment.y * CELL_SIZE + CELL_SIZE * 0.3,
+                        2, 0, Math.PI * 2
+                    );
+                    ctx.fill();
+                    
+                    // Right eye
+                    ctx.beginPath();
+                    ctx.arc(
+                        segment.x * CELL_SIZE + CELL_SIZE * 0.7,
+                        segment.y * CELL_SIZE + CELL_SIZE * 0.3,
+                        2, 0, Math.PI * 2
+                    );
+                    ctx.fill();
+                }
+            });
+            
+            // Draw food
+            ctx.fillStyle = food.type === 'special' ? '#ffd700' : '#ff4757';
+            
+            // Draw food with glow effect
+            ctx.shadowColor = food.type === 'special' ? 'rgba(255, 215, 0, 0.6)' : 'rgba(255, 71, 119, 0.6)';
+            ctx.shadowBlur = 15;
+            
+            ctx.beginPath();
+            ctx.arc(
+                food.x * CELL_SIZE + CELL_SIZE / 2,
+                food.y * CELL_SIZE + CELL_SIZE / 2,
+                CELL_SIZE / 2 - 2,
+                0,
+                Math.PI * 2
+            );
+            ctx.fill();
+            
+            ctx.shadowBlur = 0;
+        }
+
+        // Draw grid lines for 3D effect
+        function drawGridLines() {
+            // Horizontal lines
+            for (let y = 0; y <= GRID_SIZE; y++) {
+                ctx.strokeStyle = `rgba(255, 255, 255, ${0.2 + (y % 2 === 0 ? 0.1 : 0)})`;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(0, y * CELL_SIZE);
+                ctx.lineTo(canvas.width, y * CELL_SIZE);
+                ctx.stroke();
+            }
+            
+            // Vertical lines
+            for (let x = 0; x <= GRID_SIZE; x++) {
+                ctx.strokeStyle = `rgba(255, 255, 255, ${0.2 + (x % 2 === 0 ? 0.1 : 0)})`;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(x * CELL_SIZE, 0);
+                ctx.lineTo(x * CELL_SIZE, canvas.height);
+                ctx.stroke();
+            }
+        }
+
+        // Game update
+        function update() {
+            direction = nextDirection;
+            
+            // Move snake
+            const head = {...snake[0]};
+            
+            switch (direction) {
+                case 'up': head.y--; break;
+                case 'down': head.y++; break;
+                case 'left': head.x--; break;
+                case 'right': head.x++; break;
+            }
+            
+            // Wrap around the edges (no wall collision death)
+            if (head.x < 0) head.x = GRID_SIZE - 1;
+            if (head.x >= GRID_SIZE) head.x = 0;
+            if (head.y < 0) head.y = GRID_SIZE - 1;
+            if (head.y >= GRID_SIZE) head.y = 0;
+            
+            // Check self collision (only game over when hitting own body)
+            if (snake.some((segment, index) => index > 0 && segment.x === head.x && segment.y === head.y)) {
+                gameOver();
+                return;
+            }
+            
+            snake.unshift(head);
+            
+            // Check food collision
+            if (head.x === food.x && head.y === food.y) {
+                // Increase score based on food type and level
+                const baseScore = food.type === 'special' ? 20 : 10;
+                const multiplier = LEVELS[currentLevel].scoreMultiplier;
+                score += Math.floor(baseScore * multiplier);
+                scoreDisplay.textContent = `Score: ${score}`;
+                
+                // Update high score
+                if (score > highScore) {
+                    highScore = score;
+                    localStorage.setItem('snakeHighScore', highScore);
+                    highScoreDisplay.textContent = highScore;
+                }
+                
+                // Generate new food
+                generateFood();
+                
+                // Create particle effect
+                createFoodParticles(head.x * CELL_SIZE + CELL_SIZE / 2, head.y * CELL_SIZE + CELL_SIZE / 2);
+            } else {
+                snake.pop();
+            }
+        }
+
+        // Create particle effect when eating food
+        function createFoodParticles(x, y) {
+            for (let i = 0; i < 8; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                
+                const size = Math.random() * 6 + 3;
+                particle.style.width = size + 'px';
+                particle.style.height = size + 'px';
+                particle.style.left = (x - size / 2) + 'px';
+                particle.style.top = (y - size / 2) + 'px';
+                particle.style.background = food.type === 'special' ? '#ffd700' : '#ff4757';
+                
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 3 + 2;
+                const velocityX = Math.cos(angle) * speed;
+                const velocityY = Math.sin(angle) * speed;
+                
+                document.querySelector('.game-container').appendChild(particle);
+                
+                let opacity = 1;
+                const particleInterval = setInterval(() => {
+                    x += velocityX;
+                    y += velocityY;
+                    opacity -= 0.05;
+                    
+                    particle.style.left = x + 'px';
+                    particle.style.top = y + 'px';
+                    particle.style.opacity = opacity;
+                    
+                    if (opacity <= 0) {
+                        clearInterval(particleInterval);
+                        particle.remove();
+                    }
+                }, 30);
+            }
+        }
+
+        // Game over
+        function gameOver() {
+            gameRunning = false;
+            clearInterval(gameInterval);
+            
+            finalScoreDisplay.textContent = score;
+            finalLengthDisplay.textContent = snake.length;
+            finalLevelDisplay.textContent = currentLevel.charAt(0).toUpperCase() + currentLevel.slice(1);
+            gameOverScreen.style.display = 'block';
+        }
+
+        // Control functions
+        function changeDirection(newDirection) {
+            // Prevent 180 degree turns
+            if (
+                (newDirection === 'up' && direction !== 'down') ||
+                (newDirection === 'down' && direction !== 'up') ||
+                (newDirection === 'left' && direction !== 'right') ||
+                (newDirection === 'right' && direction !== 'left')
+            ) {
+                nextDirection = newDirection;
+            }
+        }
+
+        // Touch controls for mobile
+        function setupTouchControls() {
+            const upBtn = document.getElementById('upBtn');
+            const downBtn = document.getElementById('downBtn');
+            const leftBtn = document.getElementById('leftBtn');
+            const rightBtn = document.getElementById('rightBtn');
+
+            const addTouchListener = (element, dir) => {
+                element.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    changeDirection(dir);
+                });
+            };
+
+            addTouchListener(upBtn, 'up');
+            addTouchListener(downBtn, 'down');
+            addTouchListener(leftBtn, 'left');
+            addTouchListener(rightBtn, 'right');
+        }
+
+        // Keyboard controls for desktop
+        function setupKeyboardControls() {
+            document.addEventListener('keydown', (e) => {
+                switch(e.key) {
+                    case 'ArrowUp': changeDirection('up'); break;
+                    case 'ArrowDown': changeDirection('down'); break;
+                    case 'ArrowLeft': changeDirection('left'); break;
+                    case 'ArrowRight': changeDirection('right'); break;
+                }
+            });
+        }
+
+        // Start game
+        function startGame(level) {
+            currentLevel = level;
+            levelScreen.style.display = 'none';
+            gameRunning = true;
+            score = 0;
+            scoreDisplay.text内容 = 'Score: 0';
+            levelDisplay.text内容 = `Level: ${level.charAt(0).toUpperCase() + level.slice(1)}`;
+            initGame();
+            
+            gameInterval = setInterval(() => {
+                if (gameRunning) {
+                    update();
+                    draw();
+                }
+            }, LEVELS[level].speed);
+        }
+
+        // Restart game
+        function restartGame() {
+            gameOverScreen.style.display = 'none';
+            startGame(currentLevel);
+        }
+
+        // Initialize when page loads
+        window.addEventListener('load', () => {
+            setupTouchControls();
+            setupKeyboardControls();
+            initGame();
+            draw();
+            
+            // Set initial high score
+            highScoreDisplay.text内容 = highScore;
+        });
+    </script>
+</body>
+</html>
